@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title><%= it.title %> — ext-svc-sims</title>
+  <style><%~ it.css %></style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><%= it.title %> <span class="tag">simulator</span></div>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/__admin">Admin</a>
+      <a href="/gotisms/__inbox">SMS Inbox</a>
+    </nav>
+  </header>
+
+  <section class="card">
+    <p><%= it.tagline %></p>
+    <div class="kv">
+      <dt>Base URL</dt>
+      <dd><code class="wrap-any"><%= it.baseUrl %></code></dd>
+      <dt>Upstream docs</dt>
+      <dd><a href="<%= it.docsUrl %>" rel="noopener noreferrer" target="_blank"><%= it.docsUrl %></a></dd>
+    </div>
+    <p class="muted small">
+      Fake credentials live on the <a href="/__admin">admin dashboard</a> (protected by <code>ADMIN_TOKEN</code>).
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>Mirrored endpoints</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Method</th><th>Path</th><th>Notes</th></tr></thead>
+        <tbody>
+          <% for (const e of it.endpoints) { %>
+          <tr>
+            <td class="mono small"><%= e.method %></td>
+            <td class="mono small"><%= e.path %></td>
+            <td class="small"><%= e.note %></td>
+          </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Simulator notes &amp; quirks</h2>
+    <ul>
+      <% for (const n of it.notes) { %>
+      <li><%= n %></li>
+      <% } %>
+    </ul>
+  </section>
+
+  <% if (it.links && it.links.length > 0) { %>
+  <section class="card">
+    <h2>Links</h2>
+    <div class="actions">
+      <% for (const l of it.links) { %>
+      <a class="btn" href="<%= l.href %>"><%= l.label %></a>
+      <% } %>
+    </div>
+  </section>
+  <% } %>
+</div>
+</body>
+</html>

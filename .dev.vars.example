@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local dev (`cp .dev.vars.example .dev.vars`).
+# For deploy, set it as a secret instead: `wrangler secret put ADMIN_TOKEN`.
+# Protects /__admin (HTTP Basic, user can be anything) and /gotisms/__api/* (Bearer).
+ADMIN_TOKEN=dev-admin-token

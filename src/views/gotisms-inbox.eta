@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GotiSMS Sim — Inbox</title>
+  <style><%~ it.css %></style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">GotiSMS <span class="tag">simulated SMS inbox</span></div>
+    <nav>
+      <a href="/gotisms">Sim info</a>
+      <a href="/__admin">Admin</a>
+      <a href="/gotisms/__inbox">Refresh</a>
+    </nav>
+  </header>
+
+  <section class="card">
+    <div class="row-between">
+      <div>
+        <h2>Messages</h2>
+        <p class="muted small">
+          Newest first. Accepted messages flip <code>sent → delivered</code> a few seconds after sending
+          (recipients ending in <code>9999</code> never receive a delivery receipt and stay <code>sent</code>).
+        </p>
+      </div>
+      <div class="wallet">
+        <div class="muted small">Wallet</div>
+        <div><strong><%= it.wallet.available %></strong> available</div>
+        <div class="muted small"><%= it.wallet.reserved %> reserved<% if (it.wallet.isLow) { %> · <span class="pill warn">low</span><% } %></div>
+      </div>
+    </div>
+    <form class="form-row" method="get" action="/gotisms/__inbox">
+      <label>Filter recipient
+        <input name="to" value="<%= it.filterTo %>" placeholder="01712345678 (optional)" />
+      </label>
+      <div class="actions">
+        <button class="btn" type="submit">Filter</button>
+        <a class="btn btn-ghost" href="/gotisms/__inbox">Clear</a>
+      </div>
+    </form>
+    <p class="muted small">
+      CI fetch: <code class="wrap-any">curl -H "Authorization: Bearer $ADMIN_TOKEN" "<%= it.origin %>/gotisms/__api/messages?to=01712345678"</code>
+    </p>
+  </section>
+
+  <% if (it.messages.length === 0) { %>
+  <section class="card"><p class="muted">No messages match.</p></section>
+  <% } else { %>
+    <% for (const m of it.messages) { %>
+    <section class="card msg">
+      <div class="row-between">
+        <div>
+          <span class="pill <%= m.status_class %>"><%= m.status %></span>
+          <span class="pill info"><%= m.category %></span>
+          <span class="mono small"><%= m.msisdn %></span>
+          <span class="muted small">· via <%= m.sender_id %> · <%= m.operator || "unknown operator" %></span>
+        </div>
+        <div class="muted small mono"><%= m.created_at %></div>
+      </div>
+      <pre class="sms"><%= m.message %></pre>
+      <div class="muted small">
+        batch <code class="mono"><%= m.batch_id %></code><% if (m.title) { %> · <%= m.title %><% } %><% if (m.delivered_at) { %> · delivered <%= m.delivered_at %><% } %>
+      </div>
+    </section>
+    <% } %>
+  <% } %>
+</div>
+</body>
+</html>

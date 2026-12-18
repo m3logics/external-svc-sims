@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PayStation Sim — Invoice <%= it.txn.invoice_number %></title>
+  <style><%~ it.css %></style>
+</head>
+<body>
+<div class="wrap narrow">
+  <header class="top">
+    <div class="brand">PayStation BD <span class="tag">hosted checkout · simulator</span></div>
+    <nav>
+      <a href="/paystation">Sim info</a>
+      <a href="/__admin">Admin</a>
+    </nav>
+  </header>
+
+  <% if (it.banner) { %><div class="banner"><%= it.banner %></div><% } %>
+
+  <section class="card">
+    <div class="row-between">
+      <div>
+        <div class="muted small">Invoice</div>
+        <h1 class="mono"><%= it.txn.invoice_number %></h1>
+      </div>
+      <div class="amount"><%= it.txn.currency %> <%= it.txn.payment_amount %></div>
+    </div>
+    <dl class="kv">
+      <dt>Status</dt>
+      <dd><span class="pill <%= it.statusClass %>"><%= it.txn.status %></span></dd>
+      <dt>Merchant</dt>
+      <dd class="mono"><%= it.txn.merchant_id %></dd>
+      <dt>Customer</dt>
+      <dd><%= it.txn.cust_name %> · <span class="mono"><%= it.txn.cust_phone %></span> · <%= it.txn.cust_email %></dd>
+      <dt>Reference</dt>
+      <dd><%= it.txn.reference || "—" %></dd>
+      <dt>Callback URL</dt>
+      <dd class="mono wrap-any"><%= it.txn.callback_url %></dd>
+      <dt>Created</dt>
+      <dd class="mono"><%= it.txn.order_date_time %></dd>
+      <% if (it.txn.trx_id) { %>
+      <dt>trx_id</dt>
+      <dd class="mono"><%= it.txn.trx_id %></dd>
+      <% } %>
+      <% if (it.txn.payment_method) { %>
+      <dt>Method</dt>
+      <dd><%= it.txn.payment_method %></dd>
+      <% } %>
+      <% if (it.txn.payer_mobile_no) { %>
+      <dt>Payer mobile</dt>
+      <dd class="mono"><%= it.txn.payer_mobile_no %></dd>
+      <% } %>
+      <% if (it.txn.channel) { %>
+      <dt>Checkout flow</dt>
+      <dd><%= it.txn.channel %></dd>
+      <% } %>
+    </dl>
+  </section>
+
+  <% if (it.isProcessing && it.otpStep) { %>
+  <section class="card">
+    <h2>Authenticate your payment</h2>
+    <p class="muted small">
+      <strong>3-D Secure:</strong> enter the 6-digit one-time code sent to the mobile number registered with
+      <%= it.otpStep.networkLabel %> for card ending <strong>•••• <%= it.otpStep.last4 %></strong>.
+      Amount: <strong><%= it.txn.currency %> <%= it.txn.payment_amount %></strong>.
+    </p>
+    <% if (it.error) { %><div class="banner banner-error"><%= it.error %></div><% } %>
+    <form method="post" action="<%= it.actionBase %>/pay-card/otp">
+      <input type="hidden" name="card_number" value="<%= it.otpStep.card_number %>" />
+      <input type="hidden" name="expiry" value="<%= it.otpStep.expiry %>" />
+      <input type="hidden" name="cvv" value="<%= it.otpStep.cvv %>" />
+      <label>One-time code (OTP)
+        <input class="otp-box" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" autofocus />
+      </label>
+      <p class="hint">Simulator OTP: <code><%= it.simOtp %></code></p>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit">Submit OTP</button>
+        <a class="btn btn-ghost" href="<%= it.actionBase %>">Back</a>
+      </div>
+    </form>
+  </section>
+  <% } else if (it.isProcessing) { %>
+  <% if (it.error) { %><div class="banner banner-error"><%= it.error %></div><% } %>
+
+  <section class="card">
+    <h2>Pay with card</h2>
+    <p class="muted small">
+      Visa, Mastercard, American Express, Diners Club, JCB, Discover, Maestro &amp; UnionPay test cards.
+      3-D Secure enrolled cards require the OTP step (<%= it.simOtp %>).
+    </p>
+    <form class="pay-form" method="post" action="<%= it.actionBase %>/pay-card">
+      <div class="form-row">
+        <label class="grow">Card number
+          <input id="card_number" name="card_number" value="<%= it.cardForm.card_number %>" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" />
+        </label>
+        <label>Expiry (MM/YY)
+          <input id="expiry" name="expiry" value="<%= it.cardForm.expiry %>" placeholder="12/30" autocomplete="cc-exp" />
+        </label>
+        <label>CVV
+          <input id="cvv" name="cvv" type="password" inputmode="numeric" placeholder="123" autocomplete="cc-csc" />
+        </label>
+      </div>
+      <div class="form-row">
+        <label class="grow">Name on card (optional)
+          <input name="card_name" value="<%= it.cardForm.card_name %>" placeholder="As shown on card" autocomplete="cc-name" />
+        </label>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit">Pay <%= it.txn.currency %> <%= it.txn.payment_amount %> by card</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Pay with mobile banking</h2>
+    <p class="muted small">
+      bKash, Nagad, Rocket &amp; Upay (mobile MFS accounts). Use any valid BD mobile number and the simulator PIN
+      <code><%= it.demoPin %></code>.
+    </p>
+    <form class="pay-form" method="post" action="<%= it.actionBase %>/pay-mfs">
+      <div class="form-row">
+        <label>Provider
+          <select name="method">
+            <% for (const m of it.mfsMethods) { %>
+            <option value="<%= m.id %>" <%= it.mfsForm.method === m.id ? "selected" : "" %>><%= m.label %></option>
+            <% } %>
+          </select>
+        </label>
+        <label class="grow">Account mobile number
+          <input name="account" value="<%= it.mfsForm.account %>" inputmode="tel" autocomplete="tel" placeholder="01712345678" />
+        </label>
+        <label>PIN
+          <input name="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" />
+        </label>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit">Pay <%= it.txn.currency %> <%= it.txn.payment_amount %> with mobile banking</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Simulator test data — test cards, MFS accounts, OTP &amp; PIN</summary>
+      <div class="test-data">
+        <p class="small muted">
+          Test card expiry <strong>12/30</strong> (any future MM/YY works), CVV <strong>123</strong> (American Express: <strong>1234</strong>).
+          “3DS OTP” cards require simulator OTP <code><%= it.simOtp %></code>; “No 3DS” cards capture immediately.
+          Click <strong>Use card</strong> to fill the card form.
+        </p>
+        <p class="small">
+          <strong>Mobile banking:</strong> any valid BD mobile number (e.g. <code>01712345678</code> or <code>+8801712345678</code>) with PIN
+          <code><%= it.demoPin %></code> succeeds. Wrong PIN fails authentication; numbers ending <code>0000</code> fail with insufficient balance;
+          numbers ending <code>9999</code> fail as not registered.
+        </p>
+        <p class="small muted" id="fill-note">
+          Inline validation errors (bad card number, unknown test card, expired date, wrong CVV, invalid mobile/PIN format) keep the transaction
+          <code>processing</code> so you can retry. Wrong OTP, wrong PIN and magic failure accounts mark it <code>failed</code> with a reason shown on the declined page.
+        </p>
+        <% for (const group of it.testCardGroups) { %>
+        <h3><%= group.networkLabel %></h3>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Card number</th><th>3-D Secure</th><th>CVV</th><th>Expiry</th><th></th></tr></thead>
+            <tbody>
+              <% for (const c of group.cards) { %>
+              <tr>
+                <td class="mono"><%= c.display %></td>
+                <td><span class="pill <%= c.threeDs ? "info" : "ok" %>"><%= c.threeDs ? "3DS OTP" : "No 3DS" %></span></td>
+                <td class="mono"><%= c.cvv %></td>
+                <td class="mono"><%= c.expiry %></td>
+                <td>
+                  <button type="button" class="btn btn-sm" data-fill-card data-card="<%= c.number %>" data-expiry="<%= c.expiry %>" data-cvv="<%= c.cvv %>">Use card</button>
+                </td>
+              </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+        <% } %>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Quick simulate — direct approve/decline (no card or MFS auth)</summary>
+      <h2>Choose payment outcome</h2>
+      <p class="muted small">
+        Simulator-only control panel for automation and quick tests. Approving fires a Merchant IPN
+        (plain JSON POST, no signature) to the callback URL; declining fires no IPN.
+      </p>
+      <form method="post" action="<%= it.actionBase %>/pay">
+        <div class="form-row">
+          <label>Payment method
+            <select name="method">
+              <% for (const m of it.methods) { %>
+              <option value="<%= m.id %>"><%= m.label %></option>
+              <% } %>
+            </select>
+          </label>
+          <label>Payer mobile
+            <input name="phone" value="<%= it.txn.cust_phone %>" />
+          </label>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit" name="outcome" value="success">Approve payment</button>
+          <button class="btn btn-danger" type="submit" name="outcome" value="failed">Decline payment</button>
+        </div>
+      </form>
+    </details>
+  </section>
+  <% } else if (it.txn.status === "success") { %>
+  <section class="card">
+    <h2>Payment captured</h2>
+    <p class="muted small">
+      Transaction Status v1/v2 now resolve to this payment. Use “Replay IPN” to simulate a duplicate
+      Merchant IPN delivery — handlers must be idempotent because the gateway retries on non-2xx and may deliver duplicates.
+    </p>
+    <form method="post" action="<%= it.actionBase %>/replay-ipn">
+      <button class="btn" type="submit">Replay IPN</button>
+    </form>
+  </section>
+  <% } else { %>
+  <section class="card">
+    <h2>Payment declined</h2>
+    <% if (it.txn.failure_reason) { %>
+    <p class="small"><strong>Reason:</strong> <%= it.txn.failure_reason %></p>
+    <% } %>
+    <p class="muted small">
+      Transaction Status v1 resolves to <code>Failed</code>. No IPN is sent for failed payments.
+      Create a new payment link to try again.
+    </p>
+  </section>
+  <% } %>
+
+  <section class="card">
+    <h2>IPN delivery log</h2>
+    <% if (it.deliveries.length === 0) { %>
+      <p class="muted">No IPN deliveries yet.</p>
+    <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Queued</th><th>Status</th><th>Attempts</th><th>HTTP</th><th>Last result</th></tr>
+        </thead>
+        <tbody>
+          <% for (const d of it.deliveries) { %>
+          <tr>
+            <td class="mono small"><%= d.created_at %></td>
+            <td><span class="pill <%= d.status_class %>"><%= d.status %></span></td>
+            <td class="mono"><%= d.attempts %>/<%= d.max_attempts %></td>
+            <td class="mono"><%= d.last_http_status === null ? "—" : d.last_http_status %></td>
+            <td class="small wrap-any"><%= d.last_error || d.last_response || "—" %></td>
+          </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+    <p class="muted small">
+      Delivery is attempted immediately after approval; failures retry in the background (up to 3 attempts, 30s/60s backoff)
+      via the Worker's scheduled job.
+    </p>
+  </section>
+</div>
+<script>
+document.querySelectorAll("[data-fill-card]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var num = document.getElementById("card_number");
+    var exp = document.getElementById("expiry");
+    var cvv = document.getElementById("cvv");
+    if (num) num.value = btn.getAttribute("data-card") || "";
+    if (exp) exp.value = btn.getAttribute("data-expiry") || "";
+    if (cvv) cvv.value = btn.getAttribute("data-cvv") || "";
+    var note = document.getElementById("fill-note");
+    if (note) note.textContent = "Test card filled — submit the card form to continue.";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+});
+</script>
+</body>
+</html>

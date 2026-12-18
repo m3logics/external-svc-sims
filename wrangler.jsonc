@@ -1,0 +1,24 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  // Worker name becomes the leftmost DNS label:
+  //   https://<name>.<your-subdomain>.workers.dev/paystation/...
+  // (workers.dev gives one hostname per worker; path routing happens inside this app.)
+  "name": "ess",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sims",
+      // Remote D1 database id (created with `wrangler d1 create sims`).
+      // Local `wrangler dev` / `db:local:*` use .wrangler/state regardless of this id.
+      "database_id": "2a14024d-44dc-491a-b2cc-d6c1e889d97a"
+    }
+  ],
+  // Every minute: IPN retries, SMS DLR progression, due scheduled sends, campaign auto-approve.
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "observability": { "enabled": true }
+}

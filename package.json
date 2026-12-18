@@ -1,0 +1,36 @@
+{
+  "name": "ext-svc-sims",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Internal mock-cloud-staging for external deps (PayStation BD payment gateway, GotiSMS) on Cloudflare Workers free tier. Hono + Eta + D1.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build:views": "node scripts/build-views.mjs",
+    "predev": "npm run build:views",
+    "dev": "wrangler dev --test-scheduled --port 8787",
+    "predeploy": "npm run build:views",
+    "deploy": "wrangler deploy",
+    "pretypecheck": "npm run build:views",
+    "typecheck": "tsc --noEmit",
+    "db:local:init": "wrangler d1 execute sims --local --file=src/db/schema.sql",
+    "db:local:seed": "wrangler d1 execute sims --local --file=src/db/seed.sql",
+    "db:local:reset": "wrangler d1 execute sims --local --file=src/db/reset.sql",
+    "predb:init": "node scripts/check-remote-db.mjs",
+    "db:init": "wrangler d1 execute sims --remote --file=src/db/schema.sql",
+    "predb:seed": "node scripts/check-remote-db.mjs",
+    "db:seed": "wrangler d1 execute sims --remote --file=src/db/seed.sql",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "eta": "^3.5.0",
+    "hono": "^4.6.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251210.0",
+    "typescript": "^5.7.0",
+    "wrangler": "^4.40.0"
+  }
+}

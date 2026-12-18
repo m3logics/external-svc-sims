@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ext-svc-sims — Admin</title>
+  <style><%~ it.css %></style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">ext-svc-sims <span class="tag">admin</span></div>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/paystation">PayStation</a>
+      <a href="/gotisms">GotiSMS</a>
+      <a href="/gotisms/__inbox">SMS Inbox</a>
+    </nav>
+  </header>
+
+  <% if (it.banner) { %><div class="banner"><%= it.banner %></div><% } %>
+
+  <div class="grid">
+    <section class="card">
+      <h2>PayStation <span class="pill info">payments</span></h2>
+      <div class="kv">
+        <dt>Base URL</dt><dd><code class="wrap-any"><%= it.paystationBase %></code></dd>
+        <dt>Transactions</dt><dd><strong><%= it.stats.txns %></strong></dd>
+        <dt>IPN deliveries</dt><dd><strong><%= it.stats.deliveries %></strong></dd>
+      </div>
+    </section>
+    <section class="card">
+      <h2>GotiSMS <span class="pill info">sms</span></h2>
+      <div class="kv">
+        <dt>Base URL</dt><dd><code class="wrap-any"><%= it.gotismsBase %></code></dd>
+        <dt>Messages</dt><dd><strong><%= it.stats.messages %></strong></dd>
+        <dt>Batches</dt><dd><strong><%= it.stats.batches %></strong></dd>
+      </div>
+      <% for (const w of it.wallets) { %>
+      <div class="kv">
+        <dt>Wallet</dt><dd><strong><%= w.available %></strong> available · <%= w.reserved %> reserved<% if (w.isLow) { %> <span class="pill warn">low</span><% } %></dd>
+        <dt>Customer</dt><dd class="mono small wrap-any"><%= w.customerId %></dd>
+      </div>
+      <% } %>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Fake credentials (seeded in <code>api_keys</code>)</h2>
+    <p class="muted small">These are simulator-only values. They never unlock anything real.</p>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Vendor</th><th>Key</th><th>Secret</th><th>Customer</th><th>Label</th><th>Enabled</th></tr></thead>
+        <tbody>
+          <% for (const k of it.creds) { %>
+          <tr>
+            <td><span class="pill info"><%= k.vendor %></span></td>
+            <td class="mono wrap-any"><%= k.key %></td>
+            <td class="mono wrap-any"><%= k.secret || "—" %></td>
+            <td class="mono small wrap-any"><%= k.customer_id || "—" %></td>
+            <td class="small"><%= k.label || "" %></td>
+            <td><%= k.enabled ? "yes" : "no" %></td>
+          </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Recent PayStation transactions</h2>
+    <% if (it.txns.length === 0) { %>
+      <p class="muted">No transactions yet.</p>
+    <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Invoice</th><th>Amount</th><th>Status</th><th>trx_id</th><th>Method</th><th>Created</th><th>Checkout</th></tr></thead>
+        <tbody>
+          <% for (const t of it.txns) { %>
+          <tr>
+            <td class="mono"><%= t.invoice_number %></td>
+            <td class="mono"><%= t.currency %> <%= t.payment_amount %></td>
+            <td><span class="pill <%= t.status_class %>"><%= t.status %></span></td>
+            <td class="mono small"><%= t.trx_id || "—" %></td>
+            <td class="small"><%= t.payment_method || "—" %></td>
+            <td class="mono small"><%= t.created_at %></td>
+            <td><a class="btn btn-sm" href="<%= t.checkout_url %>">Open</a></td>
+          </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+  </section>
+
+  <section class="card">
+    <h2>Recent Merchant IPN deliveries</h2>
+    <% if (it.deliveries.length === 0) { %>
+      <p class="muted">No IPN deliveries yet.</p>
+    <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Queued</th><th>Invoice</th><th>Status</th><th>Attempts</th><th>HTTP</th><th>Last result</th><th></th></tr></thead>
+        <tbody>
+          <% for (const d of it.deliveries) { %>
+          <tr>
+            <td class="mono small"><%= d.created_at %></td>
+            <td class="mono"><%= d.invoice_number || "—" %></td>
+            <td><span class="pill <%= d.status_class %>"><%= d.status %></span></td>
+            <td class="mono"><%= d.attempts %>/<%= d.max_attempts %></td>
+            <td class="mono"><%= d.last_http_status === null ? "—" : d.last_http_status %></td>
+            <td class="small wrap-any"><%= d.last_error || d.last_response || "—" %></td>
+            <td>
+              <form method="post" action="/__admin/replay-ipn">
+                <input type="hidden" name="transaction_id" value="<%= d.transaction_id %>" />
+                <button class="btn btn-sm" type="submit">Replay</button>
+              </form>
+            </td>
+          </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+  </section>
+
+  <section class="card">
+    <h2>Recent GotiSMS batches</h2>
+    <% if (it.batches.length === 0) { %>
+      <p class="muted">No SMS batches yet.</p>
+    <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Created</th><th>Kind</th><th>Category</th><th>Title</th><th>Sender</th><th>Status</th><th>Acc / Rej</th><th>Charged</th><th>Reserved</th><th>Notice</th></tr></thead>
+        <tbody>
+          <% for (const b of it.batches) { %>
+          <tr>
+            <td class="mono small"><%= b.created_at %></td>
+            <td class="small"><%= b.kind %></td>
+            <td class="small"><%= b.category %></td>
+            <td class="small"><%= b.title || "—" %></td>
+            <td class="mono small"><%= b.sender_id %></td>
+            <td><span class="pill <%= b.status_class %>"><%= b.status %></span></td>
+            <td class="mono small"><%= b.accepted %> / <%= b.rejected %></td>
+            <td class="mono small"><%= b.charged %></td>
+            <td class="mono small"><%= b.reserved %></td>
+            <td class="small wrap-any"><%= b.notice || "—" %></td>
+          </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+  </section>
+
+  <section class="card">
+    <h2>Staging maintenance</h2>
+    <p class="muted small">
+      Reset the seeded GotiSMS account wallet (<code>11111111-2222-4333-8444-555555555555</code>) to the seed balance:
+      <strong>499.20 BDT available</strong>, <strong>0 reserved</strong>. In-flight message receipts will continue, but reserved funds are floored at zero.
+    </p>
+    <form method="post" action="/__admin/reset-wallet" onsubmit="return confirm('Reset GotiSMS wallet to 499.20 BDT available / 0 reserved?')">
+      <button class="btn" type="submit">Reset GotiSMS balance</button>
+    </form>
+    <p class="muted small">
+      API/CI equivalent: <code class="wrap-any">POST <%= it.gotismsBase %>/__api/wallet/reset</code> with header
+      <code>Authorization: Bearer &lt;ADMIN_TOKEN&gt;</code>.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>CI access</h2>
+    <ul class="small">
+      <li>SMS inbox UI: <code><%= it.gotismsBase %>/__inbox</code> (HTTP Basic, password = <code>ADMIN_TOKEN</code>).</li>
+      <li>CI OTP fetch: <code>GET <%= it.gotismsBase %>/__api/messages?to=01712345678</code> with header <code>Authorization: Bearer &lt;ADMIN_TOKEN&gt;</code>.</li>
+    </ul>
+  </section>
+</div>
+</body>
+</html>

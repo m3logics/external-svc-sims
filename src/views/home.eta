@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ext-svc-sims — external service simulators</title>
+  <style><%~ it.css %></style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">ext-svc-sims <span class="tag">mock cloud staging</span></div>
+    <nav>
+      <a href="/__admin">Admin</a>
+      <a href="/gotisms/__inbox">SMS Inbox</a>
+    </nav>
+  </header>
+
+  <p class="muted">
+    Free-tier Cloudflare Worker simulator for external dependencies. Every credential here is fake and
+    simulators never call real upstreams. Do not put real customer data in them.
+  </p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>PayStation BD <span class="pill info">payments</span></h2>
+      <p class="muted small">Mirrors <code>https://api.paystation.com.bd</code> — Hosted Checkout (<code>initiate-payment</code>), Transaction Status v1 &amp; v2, and Merchant IPN delivery with retries + replay.</p>
+      <div class="kv">
+        <dt>Base URL</dt>
+        <dd><code class="wrap-any"><%= it.paystationBase %></code></dd>
+      </div>
+      <p><a class="btn" href="/paystation">Endpoints &amp; notes</a></p>
+    </section>
+
+    <section class="card">
+      <h2>GotiSMS <span class="pill info">sms</span></h2>
+      <p class="muted small">Mirrors <code>https://api.gotisms.com</code> — SMS send, campaigns, scheduled sends, wallet, pricing, reports, rate limits and delayed delivery receipts.</p>
+      <div class="kv">
+        <dt>Base URL</dt>
+        <dd><code class="wrap-any"><%= it.gotismsBase %></code></dd>
+      </div>
+      <p>
+        <a class="btn" href="/gotisms">Endpoints &amp; notes</a>
+        <a class="btn" href="/gotisms/__inbox">Read SMS inbox</a>
+      </p>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Staging links</h2>
+    <ul>
+      <li><a href="/__admin">Admin dashboard</a> — fake credentials, recent transactions, IPN delivery log + replay. HTTP Basic auth, any username, password = <code>ADMIN_TOKEN</code>.</li>
+      <li><a href="/gotisms/__inbox">GotiSMS inbox</a> — read simulated SMS/OTP messages. HTTP Basic auth, password = <code>ADMIN_TOKEN</code>.</li>
+      <li>CI OTP fetch — <code>GET /gotisms/__api/messages?to=01712345678</code> with <code>Authorization: Bearer &lt;ADMIN_TOKEN&gt;</code>.</li>
+    </ul>
+  </section>
+</div>
+</body>
+</html>
